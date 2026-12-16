@@ -9,6 +9,7 @@ import {
   Briefcase,
   Users,
   Building2,
+  LineChart,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const NAV = [
   { href: "/deals", label: "Deals", icon: Briefcase },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/sources", label: "Sources", icon: Building2 },
+  { href: "/market-intel", label: "Market Intel", icon: LineChart },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

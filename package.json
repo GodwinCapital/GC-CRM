@@ -15,7 +15,9 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "railway:start": "prisma migrate deploy && next start"
+    "railway:start": "prisma migrate deploy && next start",
+    "market:sync": "tsx scripts/dropbox-sync.ts",
+    "market:hl": "tsx scripts/hl-reports.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

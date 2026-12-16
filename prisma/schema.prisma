@@ -138,19 +138,19 @@ model DealPassReasonTag {
 }
 
 model Deal {
-  id                String     @id @default(cuid())
+  id                String      @id @default(cuid())
   projectName       String?
   companyName       String?
   hq                String?
   description       String?
   website           String?
-  stage             DealStage  @default(INTRO_TEASER)
-  status            DealStatus @default(ACTIVE)
+  stage             DealStage   @default(INTRO_TEASER)
+  status            DealStatus  @default(ACTIVE)
   sourceId          String?
   referralType      SourceType?
   primaryContactId  String?
   type              DealType?
-  dateReceived      DateTime   @default(now())
+  dateReceived      DateTime    @default(now())
   primaryIndustry   String?
   secondaryIndustry String?
   enterpriseValue   Float?
@@ -161,8 +161,8 @@ model Deal {
   secondaryOwnerId  String?
   reasonForPass     String?
   closedAt          DateTime?
-  createdAt         DateTime   @default(now())
-  updatedAt         DateTime   @updatedAt
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   source         Source?             @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   primaryContact Contact?            @relation("PrimaryContact", fields: [primaryContactId], references: [id], onDelete: SetNull)
@@ -212,4 +212,199 @@ model Task {
 
   @@index([dealId])
   @@map("tasks")
+}
+
+// ---------------------------------------------------------------------------
+// Market Intelligence database
+//
+// A comparable / industry database that sits next to the deal pipeline. It
+// pulls together four kinds of data, all keyed to the same primary/secondary
+// industry taxonomy the CRM uses (lib/taxonomy.ts):
+//   1. Third-party market reports (Houlihan Lokey, Harris Williams, etc.)
+//   2. Priced transactions we see (sponsor co-invests, bank processes, comps)
+//   3. LP look-through marks from fund quarterly statements
+//   4. Macro series (rates, spreads, inflation) for context
+// CRM deals with EV and EBITDA are read directly as proprietary comps, so they
+// are never duplicated here.
+// ---------------------------------------------------------------------------
+
+enum DocumentCategory {
+  MARKET_REPORT
+  FUND_LP
+  DEAL
+  MACRO
+  TEMPLATE
+  OTHER
+}
+
+enum DataSourceKind {
+  MARKET_REPORT
+  LP_STATEMENT
+  DIRECT_DEAL
+  CO_INVEST
+  BANK_PROCESS
+  PUBLIC_COMPS
+  MACRO
+  OTHER
+}
+
+// A file in the Dropbox "Active Opps/Database" folder, or a report we only
+// hold a link to. Indexed by the Dropbox sync; category/industry/publisher
+// are read from the folder the file sits in.
+model ResearchDocument {
+  id                String           @id @default(cuid())
+  category          DocumentCategory @default(OTHER)
+  publisher         String?
+  title             String
+  primaryIndustry   String?
+  secondaryIndustry String?
+  period            String? // e.g. "Q3 2026"
+  periodEnd         DateTime?
+  publishedAt       DateTime?
+  sourceUrl         String?
+  dropboxPath       String?
+  dropboxFileId     String?          @unique
+  fileSize          Int?
+  fileModifiedAt    DateTime?
+  summary           String?
+  notes             String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  dataPoints MarketDataPoint[]
+
+  @@index([category])
+  @@index([primaryIndustry, secondaryIndustry])
+  @@index([periodEnd])
+  @@map("research_documents")
+}
+
+// A single number pulled from a report or statement, e.g. "Median EV/EBITDA
+// for Business Services = 11.2x as of Q3 2026, HL report p.4".
+model MarketDataPoint {
+  id                String         @id @default(cuid())
+  primaryIndustry   String
+  secondaryIndustry String?
+  metric            String // key from MARKET_METRICS in lib/market-intel.ts
+  value             Float
+  unit              String?
+  asOf              DateTime
+  sourceKind        DataSourceKind @default(MARKET_REPORT)
+  sourceName        String
+  citation          String? // page / table reference
+  documentId        String?
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  document ResearchDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([primaryIndustry, secondaryIndustry, metric, asOf])
+  @@map("market_data_points")
+}
+
+// A priced transaction seen outside the CRM pipeline: a sponsor co-invest
+// offer, a bank-run process, a closed comp from a report, etc.
+model CompTransaction {
+  id                  String         @id @default(cuid())
+  targetName          String
+  acquirer            String? // buyer / sponsor
+  announcedAt         DateTime
+  primaryIndustry     String
+  secondaryIndustry   String?
+  dealType            DealType?
+  sourceKind          DataSourceKind @default(OTHER)
+  sourceName          String?
+  // Size & valuation ($M; LTM unless noted)
+  enterpriseValue     Float?
+  equityValue         Float?
+  revenue             Float?
+  ebitda              Float? // adjusted EBITDA as presented
+  evEbitda            Float? // x; reported if given, else EV / EBITDA
+  evRevenue           Float? // x; reported if given, else EV / revenue
+  // Operating profile (decimals: 0.12 = 12%)
+  revenueGrowth       Float?
+  ebitdaGrowth        Float?
+  ebitdaMargin        Float? // reported if given, else EBITDA / revenue
+  fcfConversion       Float? // (EBITDA - capex) / EBITDA
+  recurringRevenuePct Float?
+  topCustomerPct      Float? // largest customer, % of revenue
+  // Capital structure
+  totalLeverage       Float? // total debt / EBITDA, x
+  seniorLeverage      Float? // senior debt / EBITDA, x
+  equityContribution  Float? // equity / total capitalization, decimal
+  interestCoverage    Float? // EBITDA / cash interest, x
+  debtSpreadBps       Float? // over SOFR
+  debtCoupon          Float? // all-in coupon, decimal
+  debtOidPct          Float? // OID / upfront fee, decimal
+  // Ownership & returns
+  ownershipPct        Float? // stake acquired, decimal
+  targetGrossIrr      Float? // underwritten, decimal
+  targetGrossMoic     Float? // underwritten, x
+  holdYears           Float?
+  citation            String?
+  notes               String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([primaryIndustry, secondaryIndustry, announcedAt])
+  @@map("comp_transactions")
+}
+
+// LP look-through: a portfolio company mark from a fund's quarterly report.
+model FundPositionMark {
+  id                String    @id @default(cuid())
+  manager           String
+  fundName          String
+  companyName       String
+  primaryIndustry   String
+  secondaryIndustry String?
+  asOf              DateTime
+  investmentDate    DateTime?
+  cost              Float? // $M
+  fairValue         Float? // $M
+  grossMoic         Float?
+  grossIrr          Float? // decimal
+  entryEvEbitda     Float? // purchase multiple
+  evEbitdaMark      Float? // multiple used in the current mark
+  revenue           Float? // $M LTM
+  ebitda            Float? // $M LTM
+  ebitdaMargin      Float? // decimal
+  netLeverage       Float? // x EBITDA
+  revenueGrowth     Float? // decimal
+  ebitdaGrowth      Float? // decimal
+  citation          String?
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([fundName, companyName, asOf])
+  @@index([primaryIndustry, secondaryIndustry, asOf])
+  @@map("fund_position_marks")
+}
+
+// Macro / market series (10Y UST, SOFR, HY spread, CPI, etc.).
+model MacroObservation {
+  id        String   @id @default(cuid())
+  series    String // key from MACRO_SERIES in lib/market-intel.ts
+  date      DateTime
+  value     Float
+  source    String?
+  createdAt DateTime @default(now())
+
+  @@unique([series, date])
+  @@map("macro_observations")
+}
+
+model DropboxSyncRun {
+  id         String    @id @default(cuid())
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  filesSeen  Int       @default(0)
+  created    Int       @default(0)
+  updated    Int       @default(0)
+  removed    Int       @default(0)
+  error      String?
+
+  @@map("dropbox_sync_runs")
 }
