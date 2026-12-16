@@ -57,6 +57,83 @@ prisma/
   seed-data.ts       That raw deal data, transcribed from the original spreadsheet
 ```
 
+## Market Intel (industry comps database)
+
+A comparable database that sits next to the pipeline, under **Market Intel** in
+the sidebar. Every record is keyed to the same primary/secondary industries as
+deals (`lib/taxonomy.ts`, which follows Houlihan Lokey's coverage list), so one
+industry page pulls together:
+
+| Source | Where it comes from | Table |
+| --- | --- | --- |
+| Our pipeline | CRM deals with EV / revenue / EBITDA (read live, never copied) | `deals` |
+| Priced deals and comps | Co-invest offers, independent sponsor deals, bank processes, report comps | `comp_transactions` |
+| LP look-through | Portfolio company marks from fund quarterly statements | `fund_position_marks` |
+| Bank market reports | PDFs in Dropbox plus figures pulled from them (median multiples, deal counts, leverage) | `research_documents`, `market_data_points` |
+| Macro | 10Y, 2Y, SOFR, HY spread, CPI, ISM, etc. | `macro_observations` |
+
+**Industry page** (`/market-intel/<industry>?sub=<sub-sector>&range=12M`): the toggle
+covers 3M / 6M / 9M / 12M / 2Y / 3Y / 5Y. It shows median EV/EBITDA (with the
+25th–75th range), EV/revenue, deal size, EBITDA, margin, growth, total and
+senior leverage, equity contribution, debt spread and underwritten IRR/MOIC.
+Each figure is compared against the prior window of the same length. It also
+shows LP mark vs entry multiples and MOIC, quarterly valuation, leverage and
+activity trends, the latest report readings, the macro backdrop, full comp and
+mark tables with citations, filed reports, and a list of data gaps.
+
+Nothing is estimated. A median is computed only from rows that carry the
+value, a quarter with no data stays blank on the charts, and empty sources are
+listed as gaps.
+
+### Working in it
+
+Market Intel works the same way as the deal pipeline. The tabs across the top:
+
+- **Industries:** the overview table, plus one page per industry and sub-sector with the range toggle. Each page has buttons to add a comp, add an LP mark, log a report figure or benchmark a deal, all prefilled with that industry.
+- **Priced Deals & Comps / LP Marks / Report Data / Macro:** searchable, sortable lists filtered by industry, sub-sector, date window and type, kept in the URL like the Deals page. Comps and marks show a median row across every match. Each list has CSV export and an Add button. Each record has a detail page with an edit form and delete; a comp's page also benchmarks it against sub-sector peers.
+- **Report Library:** every file in the Dropbox Database folder, plus report links added by hand. On a report's page you can tag its industry, write key takeaways, and log figures from it ("Log a figure from this report" prefills the source, date and link back).
+- **Compare:** up to six industries or sub-sectors side by side on valuation, operating, capital structure, returns and LP-mark medians.
+- **Benchmark a Deal:** load a CRM deal (or type terms) and see each metric's peer 25th / median / 75th, a range bar and a percentile rank. A percentile is shown only with 3 or more peers. Every deal page has a **Benchmark vs market** button.
+
+The forms, lists, filters and export all come from one field spec in
+`lib/market-intel-fields.ts`; add a field there (and to `prisma/schema.prisma`)
+and it appears everywhere.
+
+### Loading data
+
+*Market Intel → Bulk Import* (admin) takes `.xlsx` / `.csv` files built from the
+downloadable templates, one per dataset. Industry names must match the
+taxonomy; rows that do not are skipped and listed. Fill **Citation** with the
+document and page each figure came from.
+
+### Dropbox link
+
+Files live in Dropbox under `/Active Opps/Database`:
+
+```
+01 - Market Reports/<Bank>/<Primary Industry>/[<Secondary Industry>/]<Period> - <Title>.pdf
+02 - Fund and LP Data/
+03 - Direct and Co-Invest Deals/
+04 - Macro and Market Data/
+05 - Import Templates/
+```
+
+*Report library → Sync from Dropbox* (or `npm run market:sync`, or a scheduler
+calling `GET /api/market-intel/sync` with `Authorization: Bearer $CRON_SECRET`)
+indexes every file. Category, bank and industry come from the folder, and the
+period (`Q3 2026`, `3Q26`, `Summer 2025`, `Sep 2025`) comes from the file name.
+The sync only reads Dropbox. Set the `DROPBOX_*` variables from `.env.example`.
+
+### Houlihan Lokey reports
+
+`npm run market:hl` reads each series listed in `lib/hl-coverage.ts` on hl.com
+and keeps the last five years of issues. Each one is filed to the matching
+industry folder in Dropbox (add-only, existing files untouched) and indexed
+with its hl.com link. `-- --dry` previews; `-- --discover` lists HL series not
+yet mapped. hl.com sits behind bot protection. If it serves a challenge page,
+the script stops and says so. In that case, download the PDFs in a browser,
+drop them into the folders above, and sync.
+
 ## Local development
 
 ### Prerequisites

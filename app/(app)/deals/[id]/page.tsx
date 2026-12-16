@@ -10,10 +10,10 @@ import {
   setPassReasonTagsAction,
 } from "@/lib/deal-actions";
 import { DealDetailPanel } from "@/components/deal-detail-panel";
-import { Card, PageHeader, Button, inputClass, selectClass, textareaClass } from "@/components/ui";
+import { Card, PageHeader, Button, LinkButton, inputClass, selectClass, textareaClass } from "@/components/ui";
 import { dealDisplayName, formatDate } from "@/lib/format";
 import { SOURCE_TYPE_LABELS } from "@/lib/taxonomy";
-import { Trash2, MessageSquare, Phone, Mail, Users as UsersIcon, Zap } from "lucide-react";
+import { Trash2, MessageSquare, Phone, Mail, Users as UsersIcon, Zap, Gauge } from "lucide-react";
 
 const ACTIVITY_ICON = {
   NOTE: MessageSquare,
@@ -67,11 +67,16 @@ export default async function DealDetailPage({ params }: { params: Promise<{ id:
         title={dealDisplayName(deal)}
         description={deal.projectName && deal.companyName ? deal.projectName : undefined}
         actions={
-          <form action={boundDelete}>
-            <Button type="submit" variant="danger">
-              <Trash2 size={15} /> Delete
-            </Button>
-          </form>
+          <>
+            <LinkButton href={`/market-intel/benchmark?deal=${deal.id}`} variant="secondary">
+              <Gauge size={15} /> Benchmark vs market
+            </LinkButton>
+            <form action={boundDelete}>
+              <Button type="submit" variant="danger">
+                <Trash2 size={15} /> Delete
+              </Button>
+            </form>
+          </>
         }
       />
 
