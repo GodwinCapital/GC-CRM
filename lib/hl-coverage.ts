@@ -15,6 +15,21 @@
 export const HL_BASE = "https://hl.com";
 export const HL_INSIGHTS = `${HL_BASE}/insights/`;
 
+// HL industry coverage pages. VERIFIED: loaded in a browser from hl.com/industries/
+// on 2026-12-16; slugs match the CRM primary industries one for one.
+export const HL_INDUSTRY_PAGES: Record<string, string> = {
+  "Business Services": `${HL_BASE}/industries/business-services/`,
+  Consumer: `${HL_BASE}/industries/consumer/`,
+  Energy: `${HL_BASE}/industries/energy/`,
+  "Financial Services": `${HL_BASE}/industries/financial-services/`,
+  FinTech: `${HL_BASE}/industries/fintech/`,
+  Healthcare: `${HL_BASE}/industries/healthcare/`,
+  Industrials: `${HL_BASE}/industries/industrials/`,
+  Infrastructure: `${HL_BASE}/industries/infrastructure/`,
+  "Real Estate, Lodging, and Leisure": `${HL_BASE}/industries/real-estate-lodging-and-leisure/`,
+  Technology: `${HL_BASE}/industries/technology/`,
+};
+
 export type HlSeries = {
   slug: string;
   title: string;

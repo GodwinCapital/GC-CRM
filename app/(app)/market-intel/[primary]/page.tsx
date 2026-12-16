@@ -32,7 +32,7 @@ import {
   slugify,
 } from "@/lib/market-intel";
 import { INDUSTRY_TAXONOMY } from "@/lib/taxonomy";
-import { hlSeriesFor, hlSeriesUrl } from "@/lib/hl-coverage";
+import { HL_INDUSTRY_PAGES, hlSeriesFor, hlSeriesUrl } from "@/lib/hl-coverage";
 import { formatDate } from "@/lib/format";
 import { AlertTriangle, ExternalLink, FileText } from "lucide-react";
 
@@ -436,6 +436,9 @@ export default async function IndustryPage({
         </Card>
         <Card>
           <SectionTitle>Houlihan Lokey coverage</SectionTitle>
+          <a href={HL_INDUSTRY_PAGES[primary]} target="_blank" rel="noreferrer" className="mb-3 block text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+            HL {primary} industry page <ExternalLink size={12} className="inline" />
+          </a>
           {hl.length === 0 ? (
             <p className="text-sm text-slate-500">
               No verified Houlihan Lokey series is mapped to {secondary ?? primary} yet. See{" "}
