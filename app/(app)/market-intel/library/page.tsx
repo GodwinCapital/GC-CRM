@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { DocumentCategory, Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { Card, PageHeader, Button, EmptyState, selectClass, inputClass } from "@/components/ui";
+import { Card, PageHeader, Button, LinkButton, EmptyState, selectClass, inputClass } from "@/components/ui";
 import { th, td } from "@/components/market-intel-ui";
 import { CATEGORY_LABELS, dropboxWebUrl, slugify } from "@/lib/market-intel";
 import { PRIMARY_INDUSTRIES } from "@/lib/taxonomy";
 import { DATABASE_ROOT, dropboxConfigured } from "@/lib/dropbox";
 import { formatDate } from "@/lib/format";
-import { AlertCircle, CheckCircle2, ExternalLink, RefreshCw } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, Plus, RefreshCw } from "lucide-react";
 
 export default async function LibraryPage({
   searchParams,
@@ -42,19 +42,29 @@ export default async function LibraryPage({
         title="Report library"
         description={`Everything in Dropbox ${DATABASE_ROOT}, indexed by industry, publisher and period.`}
         actions={
-          isAdmin && (
-            <form action="/api/market-intel/sync" method="post">
-              <Button type="submit" variant="secondary" disabled={!dropboxConfigured()}>
-                <RefreshCw size={16} /> Sync from Dropbox
-              </Button>
-            </form>
-          )
+          <>
+            <LinkButton href="/market-intel/library/new" variant="secondary">
+              <Plus size={16} /> Add report link
+            </LinkButton>
+            {isAdmin && (
+              <form action="/api/market-intel/sync" method="post">
+                <Button type="submit" variant="secondary" disabled={!dropboxConfigured()}>
+                  <RefreshCw size={16} /> Sync from Dropbox
+                </Button>
+              </form>
+            )}
+          </>
         }
       />
 
       {q.error && (
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600 dark:bg-red-950 dark:text-red-400">
           <AlertCircle size={16} /> {q.error}
+        </div>
+      )}
+      {q.deleted && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+          <CheckCircle2 size={16} /> Removed.
         </div>
       )}
       {q.synced && (
@@ -125,7 +135,10 @@ export default async function LibraryPage({
                 return (
                   <tr key={d.id}>
                     <td className={`${td} max-w-[420px] truncate`} title={d.dropboxPath ?? ""}>
-                      {d.title}
+                      <Link href={`/market-intel/library/${d.id}`} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                        {d.title}
+                      </Link>
+                      {d.summary && <span className="block truncate text-xs text-slate-400">{d.summary}</span>}
                     </td>
                     <td className={td}>{d.publisher ?? "—"}</td>
                     <td className={td}>{CATEGORY_LABELS[d.category]}</td>

@@ -18,7 +18,7 @@ export default async function MarketIntelImportPage({
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
-        title="Load market data"
+        title="Bulk import"
         description="Upload a filled-in template (.xlsx or .csv). Industries must match the CRM taxonomy; rows that do not are skipped and listed, never re-mapped by guess."
       />
 

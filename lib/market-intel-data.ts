@@ -59,7 +59,7 @@ function industryWhere(primary: string, secondary: string | null) {
   return secondary ? { primaryIndustry: primary, secondaryIndustry: secondary } : { primaryIndustry: primary };
 }
 
-async function loadComps(primary: string, secondary: string | null, from: Date, to: Date): Promise<CompRow[]> {
+export async function loadComps(primary: string, secondary: string | null, from: Date, to: Date): Promise<CompRow[]> {
   const [comps, deals] = await Promise.all([
     prisma.compTransaction.findMany({
       where: { ...industryWhere(primary, secondary), announcedAt: { gte: from, lte: to } },
@@ -101,7 +101,7 @@ async function loadComps(primary: string, secondary: string | null, from: Date, 
     targetGrossIrr: c.targetGrossIrr,
     targetGrossMoic: c.targetGrossMoic,
     citation: c.citation,
-    href: null,
+    href: `/market-intel/data/comps/${c.id}`,
   }));
 
   for (const d of deals) {

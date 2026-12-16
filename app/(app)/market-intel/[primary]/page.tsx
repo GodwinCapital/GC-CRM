@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { clsx } from "clsx";
-import { Card, PageHeader, TypeBadge, EmptyState } from "@/components/ui";
+import { Card, PageHeader, TypeBadge, EmptyState, LinkButton } from "@/components/ui";
 import {
   RangeToggle,
   Delta,
@@ -34,7 +34,7 @@ import {
 import { INDUSTRY_TAXONOMY } from "@/lib/taxonomy";
 import { HL_INDUSTRY_PAGES, hlSeriesFor, hlSeriesUrl } from "@/lib/hl-coverage";
 import { formatDate } from "@/lib/format";
-import { AlertTriangle, ExternalLink, FileText } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileText, Plus, Gauge } from "lucide-react";
 
 function fmtMetric(metric: string, v: number) {
   const unit = MARKET_METRICS[metric]?.unit;
@@ -66,6 +66,13 @@ export default async function IndustryPage({
   const pm = v.priorMarkStats;
   const basePath = `/market-intel/${primarySlug}`;
   const hl = hlSeriesFor(primary, secondary);
+  const back = `${basePath}?range=${range}${secondary ? `&sub=${slugify(secondary)}` : ""}`;
+  const addQs = new URLSearchParams({ primaryIndustry: primary, ...(secondary ? { secondaryIndustry: secondary } : {}), next: back }).toString();
+  const benchQs = new URLSearchParams({
+    primaryIndustry: primary,
+    ...(secondary ? { secondaryIndustry: secondary } : {}),
+    range: range === "3M" || range === "6M" || range === "9M" ? "12M" : range,
+  }).toString();
 
   return (
     <div>
@@ -81,6 +88,16 @@ export default async function IndustryPage({
         description={`${secondary ? `${primary} · ` : ""}${formatDate(v.from)} – ${formatDate(v.to)}. Change figures compare against the prior window of the same length.`}
         actions={<RangeToggle basePath={basePath} range={range} extra={secondary ? { sub: slugify(secondary) } : undefined} />}
       />
+      <div className="-mt-3 mb-5 flex flex-wrap gap-2">
+        {(["comps", "marks", "datapoints"] as const).map((k) => (
+          <LinkButton key={k} href={`/market-intel/data/${k}/new?${addQs}`} variant="secondary" className="py-1.5 text-xs">
+            <Plus size={14} /> {k === "comps" ? "Add priced deal / comp" : k === "marks" ? "Add LP mark" : "Log report figure"}
+          </LinkButton>
+        ))}
+        <LinkButton href={`/market-intel/benchmark?${benchQs}`} variant="secondary" className="py-1.5 text-xs">
+          <Gauge size={14} /> Benchmark a deal here
+        </LinkButton>
+      </div>
 
       {/* Sub-sector selector */}
       <div className="mb-6 flex flex-wrap gap-1.5">
@@ -374,7 +391,11 @@ export default async function IndustryPage({
                 {v.marks.map((mk) => (
                   <tr key={mk.id}>
                     <td className={td}>{formatDate(mk.asOf)}</td>
-                    <td className={td}>{mk.companyName}</td>
+                    <td className={td}>
+                      <Link href={`/market-intel/data/marks/${mk.id}`} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                        {mk.companyName}
+                      </Link>
+                    </td>
                     <td className={td}>
                       {mk.fundName}
                       <span className="block text-xs text-slate-400">{mk.manager}</span>
@@ -417,7 +438,9 @@ export default async function IndustryPage({
                     <div className="flex min-w-0 gap-2">
                       <FileText size={16} className="mt-0.5 shrink-0 text-slate-400" />
                       <div className="min-w-0">
-                        <p className="truncate text-sm text-slate-800 dark:text-slate-200">{d.title}</p>
+                        <Link href={`/market-intel/library/${d.id}`} className="block truncate text-sm text-slate-800 hover:underline dark:text-slate-200">
+                          {d.title}
+                        </Link>
                         <p className="text-xs text-slate-500">
                           {[d.publisher, CATEGORY_LABELS[d.category], d.secondaryIndustry, d.period].filter(Boolean).join(" · ")}
                         </p>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { RANGE_OPTIONS, type RangeKey } from "@/lib/market-intel";
 
-export function RangeToggle({ basePath, range, extra }: { basePath: string; range: RangeKey; extra?: Record<string, string> }) {
+export function RangeToggle({ basePath, range, extra, extraQuery }: { basePath: string; range: RangeKey; extra?: Record<string, string>; extraQuery?: string }) {
   return (
     <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
       {RANGE_OPTIONS.map((r) => {
@@ -10,7 +10,7 @@ export function RangeToggle({ basePath, range, extra }: { basePath: string; rang
         return (
           <Link
             key={r.key}
-            href={`${basePath}?${q}`}
+            href={`${basePath}?${q}${extraQuery ? `&${extraQuery}` : ""}`}
             scroll={false}
             className={clsx(
               "rounded-md px-2.5 py-1 text-xs font-medium transition",
@@ -76,7 +76,7 @@ export function SectionTitle({ children, note }: { children: React.ReactNode; no
   return (
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{children}</h2>
-      {note && <p className="text-xs text-slate-500">{note}</p>}
+      {note && <div className="text-xs text-slate-500">{note}</div>}
     </div>
   );
 }

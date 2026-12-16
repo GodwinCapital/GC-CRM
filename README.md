@@ -85,9 +85,23 @@ Nothing is estimated. A median is computed only from rows that carry the
 value, a quarter with no data stays blank on the charts, and empty sources are
 listed as gaps.
 
+### Working in it
+
+Market Intel works the same way as the deal pipeline. The tabs across the top:
+
+- **Industries:** the overview table, plus one page per industry and sub-sector with the range toggle. Each page has buttons to add a comp, add an LP mark, log a report figure or benchmark a deal, all prefilled with that industry.
+- **Priced Deals & Comps / LP Marks / Report Data / Macro:** searchable, sortable lists filtered by industry, sub-sector, date window and type, kept in the URL like the Deals page. Comps and marks show a median row across every match. Each list has CSV export and an Add button. Each record has a detail page with an edit form and delete; a comp's page also benchmarks it against sub-sector peers.
+- **Report Library:** every file in the Dropbox Database folder, plus report links added by hand. On a report's page you can tag its industry, write key takeaways, and log figures from it ("Log a figure from this report" prefills the source, date and link back).
+- **Compare:** up to six industries or sub-sectors side by side on valuation, operating, capital structure, returns and LP-mark medians.
+- **Benchmark a Deal:** load a CRM deal (or type terms) and see each metric's peer 25th / median / 75th, a range bar and a percentile rank. A percentile is shown only with 3 or more peers. Every deal page has a **Benchmark vs market** button.
+
+The forms, lists, filters and export all come from one field spec in
+`lib/market-intel-fields.ts`; add a field there (and to `prisma/schema.prisma`)
+and it appears everywhere.
+
 ### Loading data
 
-*Market Intel → Load data* (admin) takes `.xlsx` / `.csv` files built from the
+*Market Intel → Bulk Import* (admin) takes `.xlsx` / `.csv` files built from the
 downloadable templates, one per dataset. Industry names must match the
 taxonomy; rows that do not are skipped and listed. Fill **Citation** with the
 document and page each figure came from.
